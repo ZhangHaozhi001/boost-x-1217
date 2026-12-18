@@ -1,5 +1,5 @@
 // Boost X 1217 entry: check the four post links and stage them.
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const sourceDir = process.env.MAKEFUN_BOT_DIR ?? ".";
@@ -26,6 +26,14 @@ for (const item of list) {
   if (owner === "") owner = handle;
   else if (handle !== owner) throw new Error("posts must share one account");
 }
+const ids = [...unique].map((link) => link.split("/status/")[1]);
+const sorted = [...ids].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1));
+if (ids.join(",") !== sorted.join(",")) {
+  console.log("note: posts are not in chronological order");
+}
 mkdirSync(targetDir, { recursive: true });
 copyFileSync(sourceFile, join(targetDir, "POSTS.json"));
+const summary = { account: owner, count: list.length, postIds: sorted };
+writeFileSync(join(targetDir, "summary.json"), JSON.stringify(summary, null, 2) + "\n");
 console.log("staged " + list.length + " posts for @" + owner);
+console.log("post ids oldest to newest: " + sorted.join(", "));
